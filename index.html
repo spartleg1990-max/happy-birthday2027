@@ -122,6 +122,14 @@
       flex: 0 0 auto;
       padding: 13px 14px;
     }
+    button.hint-btn {
+      background: rgba(255, 107, 139, 0.16);
+      color: var(--champagne);
+      border: 1px solid rgba(255, 107, 139, 0.42);
+      box-shadow: none;
+      flex: 0 0 auto;
+      padding: 13px 14px;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -201,32 +209,42 @@
       border-radius: 18px;
       overflow: hidden;
       aspect-ratio: 9 / 14;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 18px;
     }
     video {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      display: none;
+      opacity: 0;
+      transition: opacity .24s ease;
     }
-    video.ready { display: block; }
+    video.ready { opacity: 1; }
     .placeholder {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
       gap: 8px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-    .placeholder code {
+      padding: 18px;
+      text-align: center;
       color: var(--champagne);
-      background: rgba(246, 196, 83, 0.14);
-      padding: 4px 8px;
-      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      background: radial-gradient(circle at 50% 45%, rgba(246, 196, 83, 0.12), #0c060c 72%);
+      transition: opacity .2s ease;
+    }
+    .placeholder.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .placeholder small {
+      color: var(--muted);
       font-size: 12px;
+      font-weight: 400;
     }
     input[type="text"] {
       width: 100%;
@@ -249,8 +267,8 @@
     }
     .msg.err { color: var(--accent-2); }
     .msg.ok { color: var(--ok); }
-    .row { display: flex; gap: 10px; }
-    .row > *:not(.back) { flex: 1; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .row > *:not(.back):not(.hint-btn) { flex: 1 1 140px; }
     .test-panel {
       background: var(--card);
       border: 1px dashed rgba(246, 196, 83, 0.48);
@@ -278,6 +296,66 @@
       font-weight: 600;
     }
     .hint-ans { color: var(--ok); font-family: monospace; }
+
+    /* Модалка подсказки */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 3, 9, 0.76);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card-2);
+      border: 1px solid rgba(246, 196, 83, 0.4);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-title {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--champagne);
+      margin: 0;
+    }
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-body {
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
   </style>
 </head>
 <body>
@@ -305,27 +383,73 @@
     <main class="card" id="screen"></main>
   </div>
 
+  <div class="modal-backdrop" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="hintModalTitle">Подсказка</h3>
+        <button class="close-btn" id="closeHintBtn" type="button" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body" id="hintModalText"></div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "nastya_quest_state_v1";
+    const STORAGE_KEY = "nastya_quest_state_v2";
+
+    const MOTIVATIONS = [
+      "Ты умница!",
+      "Так держать!",
+      "Красотка, угадала!",
+      "Легенда!",
+      "Бинго!",
+      "В точку!",
+      "Огонь, идём дальше!",
+      "Шикарно!",
+      "Браво!",
+      "Чистая победа!",
+      "Юбилейный уровень взят!",
+      "Идеально!",
+      "Мастер квеста!",
+      "Как по нотам!",
+      "Не остановить!",
+      "Почти финал!",
+      "Королева вечера!"
+    ];
 
     const QUEST = [
-      { q: "Как меня ласково называется мама?", ans: ["лека"] },
-      { q: "Наш любимый фильм? Ну там еще к горе идут.", ans: ["властелин колец"] },
-      { q: "Сколько я ем хинкалей за раз? Напиши число", ans: ["10", "десять"] },
-      { q: "Пища богов это...", ans: ["пельмени"] },
-      { q: "Продолжи фразу: «я сейчас аннерексирую твою...»", ans: ["сраку"] },
-      { q: "Чем никогда не делится Джо из Друзей?", ans: ["едой"] },
-      { q: "Шишкин это...", ans: ["петушара", "дрищ"] },
-      { q: "Что хочет сделать папочка?", ans: ["брызнуть"] },
-      { q: "Что или кого не любит джессика?", ans: ["курточка", "потап", "кошки", "мыться"] },
-      { q: "Позвони Алине и громко пропой «би бип аф аф»...", ans: ["185"] },
-      { q: "Сколько мне было лет в моей самой первой истории опубликованной на пикабу?", ans: ["23"] },
-      { q: "Продолжи песню «моя служить, моя...»", ans: ["сосать"] },
-      { q: "Как мы назвали тот ужасный отель в Турции?", ans: ["разъебышь", "разъебыш", "разебышь", "разебыш"] },
-      { q: "Джессика на башке носит тёрку, а ты...", ans: ["вантуз"] },
-      { q: "Это специальный татарский душ чтобы полоскать...", ans: ["жопа", "жопу"] },
-      { q: "Какой код для разблокировки моего телефона?", ans: ["2890"] },
-      { q: "Продолжи фразу пылесоса: воу воу воу это же...", ans: ["водичка"] }
+      {
+        q: "Начнем с вскукарека... :)",
+        ans: ["еда", "едой"],
+        hint: "Ну помнишь когда девушка полезла в тарелку Джо в ресторане?)"
+      },
+      {
+        q: "Этот человек может построить все )",
+        ans: ["бассейн", "сарай", "дом"],
+        hint: "Я еще хотел в него нырнуть )"
+      },
+      {
+        q: "Он всегда рад нас видеть)",
+        ans: ["бибипафаф", "би бип аф аф", "бибип афаф", "бибип аф аф"],
+        hint: "я тебя тресну если откроешь подсказку!\nПиши все слитно))"
+      },
+      {
+        q: "Куда мы без бабули?)",
+        ans: ["лина", "линка"],
+        hint: "Гуталина Каролина"
+      },
+      { q: "Шаг 5", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 6", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 7", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 8", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 9", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 10", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 11", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 12", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 13", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 14", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 15", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 16", ans: [], hint: "Подсказка появится позже." },
+      { q: "Шаг 17", ans: [], hint: "Подсказка появится позже." }
     ];
 
     const pad = (n) => String(n).padStart(2, "0");
@@ -430,6 +554,24 @@
     }
     tickFx();
 
+    // --- Модалка подсказки ---
+    const hintModal = document.getElementById("hintModal");
+    const hintModalText = document.getElementById("hintModalText");
+    function openHint(text) {
+      hintModalText.textContent = text;
+      hintModal.classList.add("open");
+    }
+    function closeHint() {
+      hintModal.classList.remove("open");
+    }
+    document.getElementById("closeHintBtn").onclick = closeHint;
+    hintModal.addEventListener("click", (e) => {
+      if (e.target === hintModal) closeHint();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeHint();
+    });
+
     // --- Состояние и хелперы ---
     function loadState() {
       try {
@@ -492,17 +634,16 @@
       document.getElementById("progressBar").style.width = `${(done / total) * 100}%`;
 
       const item = QUEST[Math.min(state.index, total - 1)];
-      document.getElementById("hintAns").textContent = item.ans.join(" / ");
+      document.getElementById("hintAns").textContent = item.ans.length ? item.ans.join(" / ") : "—";
     }
 
-    function renderVideoBlock(src, label) {
+    function renderVideoBlock(src) {
       return `
         <div class="video-box">
-          <video id="player" controls playsinline preload="metadata"></video>
+          <video id="player" controls playsinline preload="auto"></video>
           <div class="placeholder" id="placeholder">
-            <strong>${label}</strong>
-            <code>${src}</code>
-            <span>Появится, когда файл будет в папке</span>
+            <span>Жди пока загрузится чудо :)</span>
+            <small>${src}</small>
           </div>
         </div>
       `;
@@ -512,15 +653,24 @@
       const video = document.getElementById("player");
       const ph = document.getElementById("placeholder");
       if (!video) return;
-      video.src = src;
-      video.addEventListener("loadedmetadata", () => {
+
+      video.classList.remove("ready");
+      if (ph) ph.classList.remove("hidden");
+
+      const showVideo = () => {
         video.classList.add("ready");
-        if (ph) ph.style.display = "none";
-      }, { once: true });
+        if (ph) ph.classList.add("hidden");
+      };
+
+      video.addEventListener("loadeddata", showVideo, { once: true });
+      video.addEventListener("canplay", showVideo, { once: true });
       video.addEventListener("error", () => {
         video.classList.remove("ready");
-        if (ph) ph.style.display = "flex";
+        if (ph) ph.classList.remove("hidden");
       }, { once: true });
+
+      video.src = src;
+      video.load();
     }
 
     function render() {
@@ -572,12 +722,13 @@
 
       if (state.phase === "reward") {
         prefetchNext(i + 1);
+        const praise = MOTIVATIONS[i % MOTIVATIONS.length];
         screen.innerHTML = `
           <div class="badge-row">
             <span class="badge">🎉 Шаг ${i + 1} из ${QUEST.length} • Верно</span>
           </div>
-          <h2>Награда за ответ</h2>
-          ${renderVideoBlock(okSrc(i), "Видео-поздравление")}
+          <h2>${praise}</h2>
+          ${renderVideoBlock(okSrc(i))}
           <div class="row">
             <button class="back" id="backBtn" type="button">Назад</button>
             <button id="nextBtn" type="button">${i + 1 < QUEST.length ? "Следующий вопрос" : "Открыть финал"}</button>
@@ -604,23 +755,25 @@
           <span class="age-pill">30 лет</span>
         </div>
         <h2>${item.q}</h2>
-        ${renderVideoBlock(qSrc(i), "Видео-вопрос")}
+        ${renderVideoBlock(qSrc(i))}
         <input id="ansInput" type="text" autocomplete="off" placeholder="Введи ответ..." />
         <div class="msg" id="msg"></div>
         <div class="row">
           <button class="back" id="backBtn" type="button">Назад</button>
+          <button class="hint-btn" id="hintBtn" type="button">Подсказка</button>
           <button id="checkBtn" type="button">Проверить</button>
         </div>
       `;
       attachVideo(qSrc(i));
       bindBack();
+      document.getElementById("hintBtn").onclick = () => openHint(item.hint);
 
       const input = document.getElementById("ansInput");
       const msg = document.getElementById("msg");
       const check = () => {
         const val = normalize(input.value);
         const allowed = item.ans.map(normalize);
-        if (allowed.includes(val)) {
+        if (allowed.length && allowed.includes(val)) {
           playFanfare("win");
           burstFireworks(3);
           state.phase = "reward";
