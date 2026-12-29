@@ -3,31 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Квест • 17 шагов</title>
+  <title>С Днём Рождения • 30 лет</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0d12;
-      --card: #141822;
-      --card-2: #1b2130;
-      --text: #f3f5f9;
-      --muted: #9aa3b8;
-      --accent: #f5b942;
-      --accent-2: #ff6b6b;
-      --ok: #38d399;
-      --border: rgba(255,255,255,0.09);
+      --bg: #120912;
+      --bg-2: #241022;
+      --card: rgba(29, 15, 29, 0.88);
+      --card-2: rgba(47, 23, 45, 0.92);
+      --text: #fbf5f0;
+      --muted: #d6c2c9;
+      --accent: #f6c453;
+      --accent-2: #ff6b8b;
+      --champagne: #ffe4a3;
+      --ok: #46e0a5;
+      --border: rgba(246, 196, 83, 0.22);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1a2033 0%, var(--bg) 55%);
+      font-family: "Manrope", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(255, 107, 139, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(246, 196, 83, 0.24) 0%, transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(124, 34, 86, 0.35) 0%, var(--bg) 70%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       justify-content: center;
       padding: 16px;
+      overflow-x: hidden;
+    }
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
     .app {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 460px;
       display: flex;
@@ -38,24 +57,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .progress-wrap {
       flex: 1;
       background: var(--card);
       border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
       border-radius: 999px;
-      padding: 6px 12px;
+      padding: 7px 12px;
       display: flex;
       align-items: center;
       gap: 10px;
       font-size: 13px;
-      color: var(--muted);
+      color: var(--champagne);
     }
     .bar {
       flex: 1;
       height: 6px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255, 255, 255, 0.12);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -63,67 +83,122 @@
       display: block;
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), #ff9f43);
-      transition: width .3s ease;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--champagne));
+      transition: width .35s ease;
     }
     button {
       border: 0;
-      border-radius: 14px;
+      border-radius: 15px;
       padding: 13px 16px;
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      color: #0b0d12;
-      background: var(--accent);
+      color: #1c0b16;
+      background: linear-gradient(135deg, var(--champagne) 0%, var(--accent) 55%, #e59b2c 100%);
+      box-shadow: 0 10px 24px rgba(246, 196, 83, 0.22);
+      transition: transform .12s ease, filter .15s ease;
     }
+    button:active { transform: scale(0.98); }
     button.ghost {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 9px 12px;
+      box-shadow: none;
+      padding: 9px 11px;
       font-size: 13px;
+      font-weight: 600;
     }
     button.secondary {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
+      box-shadow: none;
     }
     button.back {
       background: var(--card-2);
-      color: var(--text);
+      color: var(--champagne);
       border: 1px solid var(--border);
+      box-shadow: none;
       flex: 0 0 auto;
       padding: 13px 14px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 18px;
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .badge {
       display: inline-flex;
-      align-self: flex-start;
-      padding: 5px 10px;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(245,185,66,0.14);
-      color: var(--accent);
+      background: linear-gradient(90deg, rgba(246, 196, 83, 0.2), rgba(255, 107, 139, 0.2));
+      border: 1px solid rgba(246, 196, 83, 0.35);
+      color: var(--champagne);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.03em;
     }
-    h1, h2 { margin: 0; line-height: 1.25; }
-    h1 { font-size: 22px; }
-    h2 { font-size: 18px; }
-    p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .age-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #190913;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    h1, h2 {
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff7e6 0%, var(--champagne) 52%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    h2 {
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.58;
+      font-size: 15px;
+    }
+    .intro-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(246, 196, 83, 0.14);
+    }
+    .intro-copy p { color: var(--text); }
     .video-box {
       position: relative;
-      background: #07090e;
+      background: #0c060c;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       aspect-ratio: 9 / 14;
       display: flex;
@@ -147,8 +222,8 @@
       font-size: 14px;
     }
     .placeholder code {
-      color: var(--accent);
-      background: rgba(245,185,66,0.12);
+      color: var(--champagne);
+      background: rgba(246, 196, 83, 0.14);
       padding: 4px 8px;
       border-radius: 8px;
       font-size: 12px;
@@ -156,17 +231,21 @@
     input[type="text"] {
       width: 100%;
       padding: 14px 16px;
-      border-radius: 14px;
+      border-radius: 15px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
       font-size: 16px;
       outline: none;
     }
-    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(246, 196, 83, 0.16);
+    }
     .msg {
       font-size: 14px;
       min-height: 20px;
+      font-weight: 600;
     }
     .msg.err { color: var(--accent-2); }
     .msg.ok { color: var(--ok); }
@@ -174,7 +253,7 @@
     .row > *:not(.back) { flex: 1; }
     .test-panel {
       background: var(--card);
-      border: 1px dashed rgba(245,185,66,0.45);
+      border: 1px dashed rgba(246, 196, 83, 0.48);
       border-radius: 18px;
       padding: 14px;
       display: none;
@@ -194,18 +273,23 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
+      box-shadow: none;
       font-size: 12px;
+      font-weight: 600;
     }
     .hint-ans { color: var(--ok); font-family: monospace; }
   </style>
 </head>
 <body>
+  <canvas id="fxCanvas"></canvas>
+
   <div class="app">
     <div class="topbar">
       <div class="progress-wrap">
         <span id="stepLabel">0 / 17</span>
         <div class="bar"><i id="progressBar"></i></div>
       </div>
+      <button class="ghost" id="soundBtn" type="button" title="Звук фанфар">🔊</button>
       <button class="ghost" id="toggleTestBtn" type="button">Тест</button>
     </div>
 
@@ -251,7 +335,102 @@
     const defaultState = { stage: "intro", index: 0, phase: "question" };
     let state = loadState();
     let preloader = null;
+    let soundEnabled = true;
+    let audioCtx = null;
 
+    // --- Фанфары (Web Audio API) ---
+    function playFanfare(type = "win") {
+      if (!soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const notes = type === "finale"
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+          : [523.25, 659.25, 783.99, 1046.5];
+
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === notes.length - 1 ? "triangle" : "sine";
+          const start = now + idx * 0.085;
+          const dur = idx === notes.length - 1 ? 0.55 : 0.22;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.03);
+        });
+      } catch (_) {}
+    }
+
+    // --- Салюты и искры (Canvas) ---
+    const fxCanvas = document.getElementById("fxCanvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    const particles = [];
+    const palette = ["#f6c453", "#ffe4a3", "#ff6b8b", "#46e0a5", "#ffffff"];
+
+    function resizeFx() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = window.innerWidth * dpr;
+      fxCanvas.height = window.innerHeight * dpr;
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+
+    function burstFireworks(count = 3) {
+      for (let b = 0; b < count; b++) {
+        const cx = window.innerWidth * (0.2 + Math.random() * 0.6);
+        const cy = window.innerHeight * (0.16 + Math.random() * 0.34);
+        const sparks = 28;
+        for (let s = 0; s < sparks; s++) {
+          const angle = (Math.PI * 2 * s) / sparks + (Math.random() - 0.5) * 0.2;
+          const speed = 1.6 + Math.random() * 4.2;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.014,
+            size: 2 + Math.random() * 2.6,
+            color: palette[(Math.random() * palette.length) | 0]
+          });
+        }
+      }
+    }
+
+    function tickFx() {
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.055;
+        p.vx *= 0.985;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+      requestAnimationFrame(tickFx);
+    }
+    tickFx();
+
+    // --- Состояние и хелперы ---
     function loadState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -351,12 +530,21 @@
 
       if (state.stage === "intro") {
         screen.innerHTML = `
-          <span class="badge">Квест • 17 шагов</span>
-          <h1>Я хочу сыграть с тобой в игру</h1>
-          <p>Впереди 17 вопросов с видео от друзей и награды за верные ответы. Прогресс сохраняется автоматически.</p>
+          <div class="badge-row">
+            <span class="badge">🎺 С Днём Рождения!</span>
+            <span class="age-pill">30 лет</span>
+          </div>
+          <h1>С юбилеем, любимая</h1>
+          <div class="intro-copy">
+            <p>Любимая, вот ты и стала совсем взрослой.</p>
+            <p>Я хочу сыграть с тобой в игру вопросы-ответы 😈</p>
+            <p>Если правильно ответишь на вопрос, то увидишь награду.<br/>Если ответишь не правильно, то... будешь тыкать пока не ответишь ))</p>
+          </div>
           <button id="startBtn" type="button">Начать квест</button>
         `;
         document.getElementById("startBtn").onclick = () => {
+          playFanfare("win");
+          burstFireworks(4);
           state = { stage: "play", index: 0, phase: "question" };
           render();
         };
@@ -365,7 +553,9 @@
 
       if (state.stage === "finale") {
         screen.innerHTML = `
-          <span class="badge">Финал</span>
+          <div class="badge-row">
+            <span class="badge">🎆 Финал • 30 лет</span>
+          </div>
           <h1>Все 17 шагов пройдены</h1>
           <p>Ты справилась. Теперь ждём тебя по финальному адресу — дверь уже открыта.</p>
           <div class="row">
@@ -387,7 +577,9 @@
       if (state.phase === "reward") {
         prefetchNext(i + 1);
         screen.innerHTML = `
-          <span class="badge">Шаг ${i + 1} из ${QUEST.length} • Верно</span>
+          <div class="badge-row">
+            <span class="badge">🎉 Шаг ${i + 1} из ${QUEST.length} • Верно</span>
+          </div>
           <h2>Награда за ответ</h2>
           ${renderVideoBlock(okSrc(i), "Видео-поздравление")}
           <div class="row">
@@ -401,6 +593,8 @@
           if (i + 1 < QUEST.length) {
             state = { stage: "play", index: i + 1, phase: "question" };
           } else {
+            playFanfare("finale");
+            burstFireworks(6);
             state = { stage: "finale", index: QUEST.length, phase: "question" };
           }
           render();
@@ -409,7 +603,10 @@
       }
 
       screen.innerHTML = `
-        <span class="badge">Вопрос ${i + 1} из ${QUEST.length}</span>
+        <div class="badge-row">
+          <span class="badge">Вопрос ${i + 1} из ${QUEST.length}</span>
+          <span class="age-pill">30 лет</span>
+        </div>
         <h2>${item.q}</h2>
         ${renderVideoBlock(qSrc(i), "Видео-вопрос")}
         <input id="ansInput" type="text" autocomplete="off" placeholder="Введи ответ..." />
@@ -428,16 +625,26 @@
         const val = normalize(input.value);
         const allowed = item.ans.map(normalize);
         if (allowed.includes(val)) {
+          playFanfare("win");
+          burstFireworks(3);
           state.phase = "reward";
           render();
         } else {
-          msg.textContent = "Не-а, попробуй ещё раз.";
+          msg.textContent = "Не-а, тыкай дальше пока не угадаешь ))";
           msg.className = "msg err";
         }
       };
       document.getElementById("checkBtn").onclick = check;
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
     }
+
+    // Звук
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.onclick = () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) playFanfare("win");
+    };
 
     // Панель теста
     const chips = document.getElementById("jumpChips");
@@ -457,6 +664,8 @@
     finBtn.className = "chip";
     finBtn.textContent = "Финал";
     finBtn.onclick = () => {
+      playFanfare("finale");
+      burstFireworks(5);
       state = { stage: "finale", index: QUEST.length, phase: "question" };
       render();
     };
@@ -472,6 +681,7 @@
     };
 
     render();
+    burstFireworks(2);
   </script>
 </body>
 </html>
