@@ -88,6 +88,13 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+    button.back {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+      padding: 13px 14px;
+    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -164,7 +171,7 @@
     .msg.err { color: var(--accent-2); }
     .msg.ok { color: var(--ok); }
     .row { display: flex; gap: 10px; }
-    .row > * { flex: 1; }
+    .row > *:not(.back) { flex: 1; }
     .test-panel {
       background: var(--card);
       border: 1px dashed rgba(245,185,66,0.45);
@@ -275,6 +282,30 @@
       preloader.src = qSrc(nextIndex);
     }
 
+    function goBack() {
+      if (state.stage === "finale") {
+        state = { stage: "play", index: QUEST.length - 1, phase: "reward" };
+        render();
+        return;
+      }
+      if (state.stage !== "play") return;
+
+      if (state.phase === "reward") {
+        state.phase = "question";
+      } else if (state.index > 0) {
+        state.index -= 1;
+        state.phase = "reward";
+      } else {
+        state = { stage: "intro", index: 0, phase: "question" };
+      }
+      render();
+    }
+
+    function bindBack() {
+      const backBtn = document.getElementById("backBtn");
+      if (backBtn) backBtn.onclick = goBack;
+    }
+
     function updateChrome() {
       const total = QUEST.length;
       const done = state.stage === "finale" ? total : (state.stage === "intro" ? 0 : state.index);
@@ -337,8 +368,12 @@
           <span class="badge">Финал</span>
           <h1>Все 17 шагов пройдены</h1>
           <p>Ты справилась. Теперь ждём тебя по финальному адресу — дверь уже открыта.</p>
-          <button class="secondary" id="replayBtn" type="button">Пройти сначала</button>
+          <div class="row">
+            <button class="back" id="backBtn" type="button">Назад</button>
+            <button class="secondary" id="replayBtn" type="button">Пройти сначала</button>
+          </div>
         `;
+        bindBack();
         document.getElementById("replayBtn").onclick = () => {
           state = { stage: "intro", index: 0, phase: "question" };
           render();
@@ -355,9 +390,13 @@
           <span class="badge">Шаг ${i + 1} из ${QUEST.length} • Верно</span>
           <h2>Награда за ответ</h2>
           ${renderVideoBlock(okSrc(i), "Видео-поздравление")}
-          <button id="nextBtn" type="button">${i + 1 < QUEST.length ? "Следующий вопрос" : "Открыть финал"}</button>
+          <div class="row">
+            <button class="back" id="backBtn" type="button">Назад</button>
+            <button id="nextBtn" type="button">${i + 1 < QUEST.length ? "Следующий вопрос" : "Открыть финал"}</button>
+          </div>
         `;
         attachVideo(okSrc(i));
+        bindBack();
         document.getElementById("nextBtn").onclick = () => {
           if (i + 1 < QUEST.length) {
             state = { stage: "play", index: i + 1, phase: "question" };
@@ -376,10 +415,12 @@
         <input id="ansInput" type="text" autocomplete="off" placeholder="Введи ответ..." />
         <div class="msg" id="msg"></div>
         <div class="row">
+          <button class="back" id="backBtn" type="button">Назад</button>
           <button id="checkBtn" type="button">Проверить</button>
         </div>
       `;
       attachVideo(qSrc(i));
+      bindBack();
 
       const input = document.getElementById("ansInput");
       const msg = document.getElementById("msg");
