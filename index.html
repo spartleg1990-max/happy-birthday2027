@@ -367,7 +367,7 @@
         <span id="stepLabel">0 / 11</span>
         <div class="bar"><i id="progressBar"></i></div>
       </div>
-      <button class="ghost" id="soundBtn" type="button" title="Звук фанфар">🔊</button>
+      <button class="ghost" id="soundBtn" type="button" title="Звук и музыка">🔊</button>
       <button class="ghost" id="toggleTestBtn" type="button">Тест</button>
     </div>
 
@@ -394,7 +394,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "nastya_quest_state_v3";
+    const STORAGE_KEY = "nastya_quest_state_v4";
 
     const MOTIVATIONS = [
       "Ты умница!",
@@ -477,6 +477,24 @@
     let preloader = null;
     let soundEnabled = true;
     let audioCtx = null;
+
+    // --- Фоновая музыка (3/10, зацикленная) ---
+    const BG_VOLUME = 0.3;
+    const DUCKED_VOLUME = 0.06;
+    const bgMusic = new Audio("audio/bg.mp3");
+    bgMusic.loop = true;
+    bgMusic.volume = BG_VOLUME;
+    bgMusic.preload = "auto";
+
+    function startBgMusic() {
+      if (!soundEnabled) return;
+      bgMusic.volume = BG_VOLUME;
+      bgMusic.play().catch(() => {});
+    }
+
+    function stopBgMusic() {
+      bgMusic.pause();
+    }
 
     // --- Фанфары (Web Audio API) ---
     function playFanfare(type = "win") {
@@ -685,6 +703,15 @@
         if (ph) ph.classList.remove("hidden");
       }, { once: true });
 
+      video.addEventListener("play", () => {
+        if (soundEnabled) bgMusic.volume = DUCKED_VOLUME;
+      });
+      const restoreBg = () => {
+        if (soundEnabled) bgMusic.volume = BG_VOLUME;
+      };
+      video.addEventListener("pause", restoreBg);
+      video.addEventListener("ended", restoreBg);
+
       video.src = src;
       video.load();
     }
@@ -705,6 +732,7 @@
           <button id="startBtn" type="button">Начать квест</button>
         `;
         document.getElementById("startBtn").onclick = () => {
+          startBgMusic();
           playFanfare("win");
           burstFireworks(4);
           state = { stage: "play", index: 0, phase: "question" };
@@ -803,12 +831,17 @@
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") check(); });
     }
 
-    // Звук
+    // Звук и фон
     const soundBtn = document.getElementById("soundBtn");
     soundBtn.onclick = () => {
       soundEnabled = !soundEnabled;
       soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
-      if (soundEnabled) playFanfare("win");
+      if (soundEnabled) {
+        startBgMusic();
+        playFanfare("win");
+      } else {
+        stopBgMusic();
+      }
     };
 
     // Панель теста
