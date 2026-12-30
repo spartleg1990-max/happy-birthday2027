@@ -394,7 +394,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "nastya_quest_state_v4";
+    const STORAGE_KEY = "nastya_quest_state_v5";
 
     const MOTIVATIONS = [
       "Ты умница!",
@@ -422,7 +422,7 @@
         hint: "Я еще хотел в него нырнуть )"
       },
       {
-        q: "Вопрос 03",
+        q: "Он всегда рад нас видеть",
         ans: ["пошла на хуй", "пошла нахуй", "пошла нафуй", "пошла на фуй"],
         hint: "А вот и не бибип! Здесь ответом будет ее любимое направление — полная фраза, когда она на тебя посмотрела из-за косяка, обернулась и ушла))"
       },
@@ -485,11 +485,22 @@
     bgMusic.loop = true;
     bgMusic.volume = BG_VOLUME;
     bgMusic.preload = "auto";
+    let musicError = "";
+
+    bgMusic.addEventListener("error", () => {
+      musicError = bgMusic.error ? `code ${bgMusic.error.code}` : "load error";
+      console.warn("bgMusic error:", musicError);
+    });
 
     function startBgMusic() {
       if (!soundEnabled) return;
       bgMusic.volume = BG_VOLUME;
-      bgMusic.play().catch(() => {});
+      const p = bgMusic.play();
+      if (p && typeof p.catch === "function") {
+        p.catch((err) => {
+          console.warn("bgMusic play blocked/failed:", err);
+        });
+      }
     }
 
     function stopBgMusic() {
