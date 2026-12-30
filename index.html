@@ -107,6 +107,7 @@
       padding: 9px 11px;
       font-size: 13px;
       font-weight: 600;
+      white-space: nowrap;
     }
     button.secondary {
       background: var(--card-2);
@@ -394,7 +395,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "nastya_quest_state_v5";
+    const STORAGE_KEY = "nastya_quest_state_v7";
 
     const MOTIVATIONS = [
       "Ты умница!",
@@ -478,8 +479,8 @@
     let soundEnabled = true;
     let audioCtx = null;
 
-    // --- Фоновая музыка (3/10, зацикленная) ---
-    const BG_VOLUME = 0.3;
+    // --- Фоновая музыка (1/10, зацикленная) ---
+    const BG_VOLUME = 0.1;
     const DUCKED_VOLUME = 0.06;
     const bgMusic = new Audio("audio/bg.mp3");
     bgMusic.loop = true;
